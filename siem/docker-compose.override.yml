@@ -1,0 +1,21 @@
+
+services:
+  vector:
+    image: timberio/vector:0.38.0-debian
+    container_name: soc-vector
+    command: ["--config", "/etc/vector/vector.toml"]
+    environment:
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_INITIAL_ADMIN_PASSWORD}
+    ports:
+      - "10.10.40.10:514:514/udp"
+    volumes:
+      - ./vector.toml:/etc/vector/vector.toml:ro
+      - /var/log/zeek:/zeek-logs:ro
+      - /var/log/suricata:/suricata-logs:ro
+      - vector-data:/var/lib/vector
+    depends_on: [opensearch]
+    networks: [soc]
+    restart: unless-stopped
+
+volumes:
+  vector-data:

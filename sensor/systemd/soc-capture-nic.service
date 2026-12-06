@@ -1,0 +1,14 @@
+
+[Unit]
+Description=SOC capture NIC (ens37 promisc, sans IP)
+After=network-pre.target
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/ip link set ens37 up promisc on
+ExecStart=/usr/sbin/ethtool -K ens37 gro off lro off gso off tso off
+
+[Install]
+WantedBy=multi-user.target

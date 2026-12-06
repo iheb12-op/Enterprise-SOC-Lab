@@ -1,0 +1,65 @@
+
+data_dir = "/var/lib/vector"
+
+[sources.zeek_files]
+type = "file"
+include = ["/zeek-logs/*.log"]
+exclude = ["/zeek-logs/packet_filter.log"]
+read_from = "beginning"
+
+[sources.suricata_eve]
+type = "file"
+include = ["/suricata-logs/eve.json"]
+read_from = "beginning"
+
+[sources.fortigate_syslog]
+type = "socket"
+mode = "udp"
+address = "0.0.0.0:514"
+
+[transforms.zeek]
+type = "remap"
+inputs = ["zeek_files"]
+source = '''
+  f = string!(.file)
+  . = object!(parse_json!(string!(.message)))
+  .zeek_log = replace(replace(f, r'^.*/', ""), ".log", "")
+  .log_source = "zeek"
+  ts = to_float!(.ts)
+  .@timestamp = from_unix_timestamp!(to_int(ts * 1000.0), unit: "milliseconds")
+'''
+
+[transforms.suricata]
+type = "remap"
+inputs = ["suricata_eve"]
+source = '''
+  . = object!(parse_json!(string!(.message)))
+  .log_source = "suricata"
+  .@timestamp = parse_timestamp!(string!(.timestamp), "%Y-%m-%dT%H:%M:%S%.f%z")
+'''
+
+[transforms.fortigate]
+type = "remap"
+inputs = ["fortigate_syslog"]
+source = '''
+  m = replace(string!(.message), r'^<\d+>', "")
+  . = parse_key_value!(m)
+  .log_source = "fortigate"
+  ev = to_int!(.eventtime)
+  .fg_event_time = from_unix_timestamp!(ev)
+  .@timestamp = now()
+  .fg_clock_skew_s = to_unix_timestamp(now()) - ev
+'''
+
+[sinks.opensearch]
+type = "elasticsearch"
+inputs = ["zeek", "suricata", "fortigate"]
+endpoints = ["https://opensearch:9200"]
+mode = "bulk"
+api_version = "v8"
+compression = "none"
+auth.strategy = "basic"
+auth.user = "admin"
+auth.password = "${OPENSEARCH_INITIAL_ADMIN_PASSWORD}"
+tls.verify_certificate = false
+bulk.index = "soc-{{ log_source }}-%Y.%m.%d"

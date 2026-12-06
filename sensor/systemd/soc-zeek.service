@@ -1,0 +1,14 @@
+
+[Unit]
+Description=SOC Zeek sensor (ens37)
+After=soc-capture-nic.service network.target
+Requires=soc-capture-nic.service
+
+[Service]
+WorkingDirectory=/var/log/zeek
+ExecStart=/opt/zeek/bin/zeek -i af_packet::ens37 /opt/soc/zeek/local.zeek
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
