@@ -1,7 +1,7 @@
 <div align="center">
 
 # Enterprise SOC Lab
-
+![Architecture](docs/images/architecture-soc-lab.png)
 **Un lab SOC virtuel et isolé : réseau d'entreprise simulé, supervision réseau (Zeek, Suricata), logs de pare-feu FortiGate et SIEM OpenSearch.**
 
 ![EVE-NG](https://img.shields.io/badge/EVE--NG-2.0.3-blue)
